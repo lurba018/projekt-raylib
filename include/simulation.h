@@ -22,6 +22,7 @@ typedef struct {
 } Cell;
 
 void Sim_Init(void);
+void Sim_Update(void);
 void Sim_Draw(Texture2D targetTexture);
 void Sim_SpawnSand(int gridX, int gridY, int radiusCells);
 

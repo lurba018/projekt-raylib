@@ -27,6 +27,8 @@ int main(void) {
             Sim_SpawnSand(gx, gy, brushRadiusCells);
         }
 
+        Sim_Update();
+
         if(mouseWheelMovement>0 && brushRadiusCells<=10){
             brushRadiusCells++;
         }else if(mouseWheelMovement<0 && brushRadiusCells>1){
