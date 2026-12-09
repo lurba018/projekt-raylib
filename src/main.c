@@ -23,13 +23,17 @@ int main(void) {
         Vector2 mousePos = GetMousePosition();
         int gx = (int)(mousePos.x / CELL_SIZE);
         int gy = (int)(mousePos.y / CELL_SIZE);
-
+        float mouseWheelMovement = GetMouseWheelMove();
+        
         if (IsKeyPressed(KEY_ONE)) {
             currentMaterial = MAT_SAND;
             tekst = "Wybrany material: piasek (1)";
         } else if (IsKeyPressed(KEY_TWO)) {
             currentMaterial = MAT_STONE;
             tekst = "Wybrany material: kamien (2)";
+        } else if (IsKeyPressed(KEY_THREE)){
+            currentMaterial = MAT_WATER;
+            tekst = "Wybrany material: woda (3)";
         }
 
         if(IsKeyPressed(KEY_C)){
@@ -40,6 +44,12 @@ int main(void) {
             Sim_SpawnMaterial(currentMaterial, gx, gy, brushRadiusCells);
         }
 
+        if(mouseWheelMovement > 0 && brushRadiusCells <= 10){
+            brushRadiusCells++;
+        }else if(mouseWheelMovement < 0 && brushRadiusCells>1){
+            brushRadiusCells--;
+        }
+
         Sim_Update();
 
         BeginDrawing();
@@ -47,6 +57,7 @@ int main(void) {
         Sim_Draw(simTexture);
 
         DrawText(tekst, 8, 8, 16, WHITE);
+        DrawText(TextFormat("FPS: %d", GetFPS()), 8, 28, 16, WHITE);
         DrawCircleLines((int)mousePos.x, (int)mousePos.y, (float)(brushRadiusCells * CELL_SIZE), WHITE);
 
         EndDrawing();
