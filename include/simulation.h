@@ -2,22 +2,27 @@
 #define SIMULATION_H
 
 #include "raylib.h"
+#include <stdbool.h>
 
 #define GRID_WIDTH 200
 #define GRID_HEIGHT 150
 #define CELL_SIZE 4
+#define GROUND_HEIGHT 12
 
 typedef enum {
-    MAT_EMPTY = 0
+    MAT_EMPTY = 0,
+    MAT_GROUND,
+    MAT_SAND
 } MaterialType;
 
-typedef struct
-{
+typedef struct {
     MaterialType type;
     Color color;
+    bool updated;
 } Cell;
 
-void Sim_Init();
+void Sim_Init(void);
 void Sim_Draw(Texture2D targetTexture);
+void Sim_SpawnSand(int gridX, int gridY, int radiusCells);
 
 #endif
