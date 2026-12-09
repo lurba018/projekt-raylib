@@ -15,6 +15,12 @@ static Color SandColor(void) {
     return (Color){r, g, b, 255};
 }
 
+static Color StoneColor(void) {
+    int delta = GetRandomValue(-10, 10);
+    unsigned char shade = (unsigned char)(125 + delta);
+    return (Color){shade, shade, (unsigned char)(shade + 5), 255};
+}
+
 static Color EmptyColor(void) {
     return (Color){20, 20, 25, 255};
 }
@@ -30,7 +36,11 @@ void Sim_Init(void) {
     }
 }
 
-void Sim_SpawnSand(int gridX, int gridY, int radiusCells) {
+void Sim_SpawnMaterial(MaterialType mat, int gridX, int gridY, int radiusCells) {
+    if (mat != MAT_SAND && mat != MAT_STONE) {
+        return;
+    }
+
     int rSq = radiusCells * radiusCells;
 
     for (int dy = -radiusCells; dy <= radiusCells; dy++) {
@@ -39,8 +49,8 @@ void Sim_SpawnSand(int gridX, int gridY, int radiusCells) {
                 int nx = gridX + dx;
                 int ny = gridY + dy;
                 if (InBounds(nx, ny) && grid[ny][nx].type == MAT_EMPTY) {
-                    grid[ny][nx].type = MAT_SAND;
-                    grid[ny][nx].color = SandColor();
+                    grid[ny][nx].type = mat;
+                    grid[ny][nx].color = (mat == MAT_SAND) ? SandColor() : StoneColor();
                     grid[ny][nx].updated = false;
                 }
             }
@@ -99,4 +109,8 @@ void Sim_Draw(Texture2D targetTexture) {
 
     UpdateTexture(targetTexture, pixelBuffer);
     DrawTextureEx(targetTexture, (Vector2){0, 0}, 0.0f, (float)CELL_SIZE, WHITE);
+}
+
+void clean(){
+    Sim_Init();
 }

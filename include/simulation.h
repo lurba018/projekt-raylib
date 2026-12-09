@@ -12,7 +12,8 @@
 typedef enum {
     MAT_EMPTY = 0,
     MAT_GROUND,
-    MAT_SAND
+    MAT_SAND,
+    MAT_STONE
 } MaterialType;
 
 typedef struct {
@@ -24,6 +25,7 @@ typedef struct {
 void Sim_Init(void);
 void Sim_Update(void);
 void Sim_Draw(Texture2D targetTexture);
-void Sim_SpawnSand(int gridX, int gridY, int radiusCells);
+void Sim_SpawnMaterial(MaterialType mat, int gridX, int gridY, int radiusCells);
+void clean();
 
 #endif
