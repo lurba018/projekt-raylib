@@ -1,10 +1,18 @@
 #include "simulation.h"
 
 static Cell grid[GRID_HEIGHT][GRID_WIDTH];
-static Color pixelBuffer[GRID_HEIGHT * GRID_WIDTH];
+static Color pixelBuffer[GRID_WIDTH * GRID_HEIGHT];
 
 static bool InBounds(int x, int y) {
     return x >= 0 && x < GRID_WIDTH && y >= 0 && y < GRID_HEIGHT;
+}
+
+static Color SandColor(void) {
+    int delta = GetRandomValue(-14, 14);
+    unsigned char r = (unsigned char)(232 + delta);
+    unsigned char g = (unsigned char)(196 + delta);
+    unsigned char b = (unsigned char)(104 + delta / 2);
+    return (Color){r, g, b, 255};
 }
 
 static Color EmptyColor(void) {
@@ -32,7 +40,7 @@ void Sim_SpawnSand(int gridX, int gridY, int radiusCells) {
                 int ny = gridY + dy;
                 if (InBounds(nx, ny) && grid[ny][nx].type == MAT_EMPTY) {
                     grid[ny][nx].type = MAT_SAND;
-                    grid[ny][nx].color = (Color){232, 196, 104, 255};
+                    grid[ny][nx].color = SandColor();
                     grid[ny][nx].updated = false;
                 }
             }
@@ -48,10 +56,16 @@ void Sim_Update(void) {
     }
 
     for (int y = GRID_HEIGHT - 2; y >= 0; y--) {
-        for (int x = 0; x < GRID_WIDTH; x++) {
+        bool leftToRight = (GetRandomValue(0, 1) == 0);
+
+        for (int i = 0; i < GRID_WIDTH; i++) {
+            int x = leftToRight ? i : (GRID_WIDTH - 1 - i);
+
             if (grid[y][x].updated || grid[y][x].type != MAT_SAND) {
                 continue;
             }
+
+            int dir = (GetRandomValue(0, 1) == 0) ? -1 : 1;
 
             if (grid[y + 1][x].type == MAT_EMPTY) {
                 grid[y + 1][x] = grid[y][x];
@@ -59,15 +73,15 @@ void Sim_Update(void) {
                 grid[y][x].type = MAT_EMPTY;
                 grid[y][x].color = EmptyColor();
                 grid[y][x].updated = true;
-            } else if (x > 0 && grid[y + 1][x - 1].type == MAT_EMPTY) {
-                grid[y + 1][x - 1] = grid[y][x];
-                grid[y + 1][x - 1].updated = true;
+            } else if (InBounds(x + dir, y + 1) && grid[y + 1][x + dir].type == MAT_EMPTY) {
+                grid[y + 1][x + dir] = grid[y][x];
+                grid[y + 1][x + dir].updated = true;
                 grid[y][x].type = MAT_EMPTY;
                 grid[y][x].color = EmptyColor();
                 grid[y][x].updated = true;
-            } else if (x < GRID_WIDTH - 1 && grid[y + 1][x + 1].type == MAT_EMPTY) {
-                grid[y + 1][x + 1] = grid[y][x];
-                grid[y + 1][x + 1].updated = true;
+            } else if (InBounds(x - dir, y + 1) && grid[y + 1][x - dir].type == MAT_EMPTY) {
+                grid[y + 1][x - dir] = grid[y][x];
+                grid[y + 1][x - dir].updated = true;
                 grid[y][x].type = MAT_EMPTY;
                 grid[y][x].color = EmptyColor();
                 grid[y][x].updated = true;
