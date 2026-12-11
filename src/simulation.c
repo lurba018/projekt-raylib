@@ -83,7 +83,7 @@ void Sim_Init(void) {
 }
 
 void Sim_SpawnMaterial(MaterialType mat, int gridX, int gridY, int radiusCells) {
-    if (mat != MAT_SAND && mat != MAT_STONE && mat != MAT_WATER) {
+    if (mat != MAT_EMPTY && mat != MAT_SAND && mat != MAT_STONE && mat != MAT_WATER) {
         return;
     }
 
@@ -94,7 +94,15 @@ void Sim_SpawnMaterial(MaterialType mat, int gridX, int gridY, int radiusCells) 
             if (dx * dx + dy * dy <= rSq) {
                 int nx = gridX + dx;
                 int ny = gridY + dy;
-                if (InBounds(nx, ny) && grid[ny][nx].type == MAT_EMPTY) {
+                if (!InBounds(nx, ny) || grid[ny][nx].type == MAT_GROUND) {
+                    continue;
+                }
+
+                if (mat == MAT_EMPTY) {
+                    grid[ny][nx].type = MAT_EMPTY;
+                    grid[ny][nx].color = EmptyColor();
+                    grid[ny][nx].updated = false;
+                } else if (grid[ny][nx].type == MAT_EMPTY) {
                     grid[ny][nx].type = mat;
                     grid[ny][nx].color = MaterialColor(mat);
                     grid[ny][nx].updated = false;

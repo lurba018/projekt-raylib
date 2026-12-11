@@ -34,6 +34,9 @@ int main(void) {
         } else if (IsKeyPressed(KEY_THREE)){
             currentMaterial = MAT_WATER;
             tekst = "Wybrany material: woda (3)";
+        } else if (IsKeyPressed(KEY_FOUR)) {
+            currentMaterial = MAT_EMPTY;
+            tekst = "Wybrany material: gumka (4)";
         }
 
         if(IsKeyPressed(KEY_C)){
@@ -42,6 +45,8 @@ int main(void) {
 
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
             Sim_SpawnMaterial(currentMaterial, gx, gy, brushRadiusCells);
+        } else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
+            Sim_SpawnMaterial(MAT_EMPTY, gx, gy, brushRadiusCells);
         }
 
         if(mouseWheelMovement > 0 && brushRadiusCells <= 10){
