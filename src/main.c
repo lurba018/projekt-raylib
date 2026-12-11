@@ -18,6 +18,7 @@ int main(void) {
     int brushRadiusCells = 3;
     MaterialType currentMaterial = MAT_SAND;
     const char *tekst = "Wybrany material: piasek (1)";
+    bool paused = false;
 
     while (!WindowShouldClose()) {
         Vector2 mousePos = GetMousePosition();
@@ -43,6 +44,10 @@ int main(void) {
             clean();
         }
 
+        if(IsKeyPressed(KEY_P)){
+            paused = !paused;
+        }
+
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
             Sim_SpawnMaterial(currentMaterial, gx, gy, brushRadiusCells);
         } else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
@@ -55,7 +60,10 @@ int main(void) {
             brushRadiusCells--;
         }
 
-        Sim_Update();
+        if(!paused){
+            Sim_Update();
+        }
+        
 
         BeginDrawing();
         ClearBackground(BLACK);
@@ -63,6 +71,9 @@ int main(void) {
 
         DrawText(tekst, 8, 8, 16, WHITE);
         DrawText(TextFormat("FPS: %d", GetFPS()), 8, 28, 16, WHITE);
+        if(paused){
+            DrawText("PAUZA (P)", 8, 48, 16, YELLOW);
+        }
         DrawCircleLines((int)mousePos.x, (int)mousePos.y, (float)(brushRadiusCells * CELL_SIZE), WHITE);
 
         EndDrawing();
