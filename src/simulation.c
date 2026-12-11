@@ -21,8 +21,54 @@ static Color StoneColor(void) {
     return (Color){shade, shade, (unsigned char)(shade + 5), 255};
 }
 
+static Color WaterColor(){
+    int delta = GetRandomValue(-12, 12);
+    unsigned char r = (unsigned char)(48 + delta / 2);
+    unsigned char g = (unsigned char)(135 + delta);
+    unsigned char b = (unsigned char)(220 + delta);
+    return (Color){r, g, b, 255};
+}
+
 static Color EmptyColor(void) {
     return (Color){20, 20, 25, 255};
+}
+
+static Color MaterialColor(MaterialType mat) {
+    switch (mat) {
+        case MAT_SAND:
+            return SandColor();
+        case MAT_STONE:
+            return StoneColor();
+        case MAT_WATER:
+            return WaterColor();
+        case MAT_GROUND:
+            return (Color){90, 90, 96, 255};
+        case MAT_EMPTY:
+        default:
+            return EmptyColor();
+    }
+}
+
+static void SwapCells(int ax, int ay, int bx, int by) {
+    Cell temp = grid[ay][ax];
+    grid[ay][ax] = grid[by][bx];
+    grid[by][bx] = temp;
+
+    grid[ay][ax].updated = true;
+    grid[by][bx].updated = true;
+}
+
+static bool CanSandDisplace(MaterialType target) {
+    return target == MAT_EMPTY || target == MAT_WATER;
+}
+
+static void MoveCell(int fromX, int fromY, int toX, int toY) {
+    grid[toY][toX] = grid[fromY][fromX];
+    grid[toY][toX].updated = true;
+
+    grid[fromY][fromX].type = MAT_EMPTY;
+    grid[fromY][fromX].color = EmptyColor();
+    grid[fromY][fromX].updated = true;
 }
 
 void Sim_Init(void) {
@@ -30,14 +76,14 @@ void Sim_Init(void) {
         bool isGround = y >= (GRID_HEIGHT - GROUND_HEIGHT);
         for (int x = 0; x < GRID_WIDTH; x++) {
             grid[y][x].type = isGround ? MAT_GROUND : MAT_EMPTY;
-            grid[y][x].color = isGround ? (Color){90, 90, 96, 255} : EmptyColor();
+            grid[y][x].color = isGround ? MaterialColor(MAT_GROUND) : EmptyColor();
             grid[y][x].updated = false;
         }
     }
 }
 
 void Sim_SpawnMaterial(MaterialType mat, int gridX, int gridY, int radiusCells) {
-    if (mat != MAT_SAND && mat != MAT_STONE) {
+    if (mat != MAT_SAND && mat != MAT_STONE && mat != MAT_WATER) {
         return;
     }
 
@@ -50,10 +96,70 @@ void Sim_SpawnMaterial(MaterialType mat, int gridX, int gridY, int radiusCells) 
                 int ny = gridY + dy;
                 if (InBounds(nx, ny) && grid[ny][nx].type == MAT_EMPTY) {
                     grid[ny][nx].type = mat;
-                    grid[ny][nx].color = (mat == MAT_SAND) ? SandColor() : StoneColor();
+                    grid[ny][nx].color = MaterialColor(mat);
                     grid[ny][nx].updated = false;
                 }
             }
+        }
+    }
+}
+
+static void UpdateSand(int x, int y) {
+    int dir = (GetRandomValue(0, 1) == 0) ? -1 : 1;
+
+    if (y + 1 < GRID_HEIGHT && CanSandDisplace(grid[y + 1][x].type)) {
+        SwapCells(x, y, x, y + 1);
+    } else if (InBounds(x + dir, y + 1) && CanSandDisplace(grid[y + 1][x + dir].type)) {
+        SwapCells(x, y, x + dir, y + 1);
+    } else if (InBounds(x - dir, y + 1) && CanSandDisplace(grid[y + 1][x - dir].type)) {
+        SwapCells(x, y, x - dir, y + 1);
+    }
+}
+
+static void UpdateWater(int x, int y) {
+    int dir = (GetRandomValue(0, 1) == 0) ? -1 : 1;
+
+    if (y + 1 < GRID_HEIGHT && grid[y + 1][x].type == MAT_EMPTY) {
+        MoveCell(x, y, x, y + 1);
+        return;
+    }
+
+    if (InBounds(x + dir, y + 1) && grid[y + 1][x + dir].type == MAT_EMPTY) {
+        MoveCell(x, y, x + dir, y + 1);
+        return;
+    }
+
+    if (InBounds(x - dir, y + 1) && grid[y + 1][x - dir].type == MAT_EMPTY) {
+        MoveCell(x, y, x - dir, y + 1);
+        return;
+    }
+
+    int spread = 5;
+    for (int step = 1; step <= spread; step++) {
+        int nx = x + dir * step;
+        if (!InBounds(nx, y)) {
+            break;
+        }
+        if (grid[y][nx].type == MAT_EMPTY) {
+            MoveCell(x, y, nx, y);
+            return;
+        }
+        if (grid[y][nx].type != MAT_EMPTY) {
+            break;
+        }
+    }
+
+    for (int step = 1; step <= spread; step++) {
+        int nx = x - dir * step;
+        if (!InBounds(nx, y)) {
+            break;
+        }
+        if (grid[y][nx].type == MAT_EMPTY) {
+            MoveCell(x, y, nx, y);
+            return;
+        }
+        if (grid[y][nx].type != MAT_EMPTY) {
+            break;
         }
     }
 }
@@ -65,36 +171,20 @@ void Sim_Update(void) {
         }
     }
 
-    for (int y = GRID_HEIGHT - 2; y >= 0; y--) {
+    for (int y = GRID_HEIGHT - 1; y >= 0; y--) {
         bool leftToRight = (GetRandomValue(0, 1) == 0);
 
         for (int i = 0; i < GRID_WIDTH; i++) {
             int x = leftToRight ? i : (GRID_WIDTH - 1 - i);
 
-            if (grid[y][x].updated || grid[y][x].type != MAT_SAND) {
+            if (grid[y][x].updated) {
                 continue;
             }
 
-            int dir = (GetRandomValue(0, 1) == 0) ? -1 : 1;
-
-            if (grid[y + 1][x].type == MAT_EMPTY) {
-                grid[y + 1][x] = grid[y][x];
-                grid[y + 1][x].updated = true;
-                grid[y][x].type = MAT_EMPTY;
-                grid[y][x].color = EmptyColor();
-                grid[y][x].updated = true;
-            } else if (InBounds(x + dir, y + 1) && grid[y + 1][x + dir].type == MAT_EMPTY) {
-                grid[y + 1][x + dir] = grid[y][x];
-                grid[y + 1][x + dir].updated = true;
-                grid[y][x].type = MAT_EMPTY;
-                grid[y][x].color = EmptyColor();
-                grid[y][x].updated = true;
-            } else if (InBounds(x - dir, y + 1) && grid[y + 1][x - dir].type == MAT_EMPTY) {
-                grid[y + 1][x - dir] = grid[y][x];
-                grid[y + 1][x - dir].updated = true;
-                grid[y][x].type = MAT_EMPTY;
-                grid[y][x].color = EmptyColor();
-                grid[y][x].updated = true;
+            if (grid[y][x].type == MAT_SAND) {
+                UpdateSand(x, y);
+            } else if (grid[y][x].type == MAT_WATER) {
+                UpdateWater(x, y);
             }
         }
     }
